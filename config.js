@@ -34,14 +34,14 @@ options: [
   { id: "design_reference", group: "design", name: "キャラクターデザイン（資料あり）", price: 1000, description: "既存の資料をもとにデザイン" },
 { id: "design_original", group: "design", name: "キャラクターデザイン（0から）", price: 2000, description: "資料なしから新規デザイン" },
   // 背景
-  { id: "bg1", group: "background", name: "背景Lv1（色・柄など）", price: 500, description: "単色・簡単な柄など" },
-  { id: "bg2", group: "background", name: "背景Lv2（空・海など）", price: 1000, description: "空や海などの背景" },
-  { id: "bg3", group: "background", name: "背景Lv3（家具・小物など）", price: 2000, description: "家具や小物を含む背景" },
+  { id: "bg1", group: "background", name: "背景Lv1（色・柄など）", price: 1500, description: "単色・簡単な柄など" },
+  { id: "bg2", group: "background", name: "背景Lv2（空・海など）", price: 2000, description: "空や海などの背景" },
+  { id: "bg3", group: "background", name: "背景Lv3（家具・小物など）", price: 3000, description: "家具や小物を含む背景" },
 
   // 一枚絵用背景
   { id: "single_bg1", group: "single_background", name: "一枚絵用背景Lv1（空・海など）", price: 0, description: "追加料金なし" },
-  { id: "single_bg2", group: "single_background", name: "一枚絵用背景Lv2（家具・小物など）", price: 1000, description: "家具や小物を含む背景" },
-  { id: "single_bg3", group: "single_background", name: "一枚絵用背景Lv3（複雑な景色など）", price: 2000, description: "複雑な景色など" },
+  { id: "single_bg2", group: "single_background", name: "一枚絵用背景Lv2（家具・小物など）", price: 2000, description: "家具や小物を含む背景" },
+  { id: "single_bg3", group: "single_background", name: "一枚絵用背景Lv3（複雑な景色など）", price: 3000, description: "複雑な景色など" },
 
   // 表情差分
   { id: "expression", name: "表情差分（1点）", price: 1000, description: "1点あたりの料金。複数追加可能" },

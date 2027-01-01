@@ -31,6 +31,15 @@
   `).join("");
 
   // 固定料金オプション
+  // config.js で group が同じオプションは排他（ラジオ）で、
+  // グループの先頭に「なし」も選べる行を出す。
+  const optionGroupLabels = {
+    design: "キャラクターデザイン",
+    background: "背景",
+    single_background: "一枚絵用背景",
+    decoration: "装飾"
+  };
+  const seenOptionGroups = new Set();
   $("option-list").innerHTML = (c.options || []).map(o => {
     if (quantityOptionIds.includes(o.id)) {
       return `
@@ -56,9 +65,31 @@
       `;
     }
 
-    return `
+    const input = o.group
+      ? `<input type="radio" name="option-group-${esc(o.group)}"
+           data-option-id="${esc(o.id)}" value="${esc(o.id)}">`
+      : `<input type="checkbox" name="option"
+           data-option-id="${esc(o.id)}" value="${esc(o.id)}">`;
+
+    let noneRow = "";
+    if (o.group && !seenOptionGroups.has(o.group)) {
+      seenOptionGroups.add(o.group);
+      const groupLabel = optionGroupLabels[o.group] || o.group;
+      noneRow = `
+        <label class="choice">
+          <input type="radio" name="option-group-${esc(o.group)}" value="" checked>
+          <span class="choice-text">
+            <span class="choice-name">${esc(groupLabel)}：なし</span>
+            <span class="desc">追加なし</span>
+          </span>
+          <span class="price">＋${yen(0)}</span>
+        </label>
+      `;
+    }
+
+    return noneRow + `
       <label class="choice">
-        <input type="checkbox" name="option" value="${esc(o.id)}">
+        ${input}
         <span class="choice-text">
           <span class="choice-name">${esc(o.name)}</span>
           <span class="desc">${esc(o.description || "")}</span>
@@ -96,7 +127,7 @@
             { length: Math.round((Number(o.maxRate) - Number(o.rate)) * 100) + 1 },
             (_, i) => {
               const rate = Math.round((Number(o.rate) + i / 100) * 100) / 100;
-              return `<option value="${rate}" ${rate === Number(o.rate) ? "selected" : ""}>${rate * 100}%</option>`;
+              return `<option value="${rate}" ${rate === Number(o.rate) ? "selected" : ""}>${Math.round(rate * 100)}%</option>`;
             }
           ).join("")}
         </select>
@@ -110,7 +141,7 @@
           <span class="choice-name">${esc(o.name)}</span>
           <span class="desc">${esc(o.description || "")}</span>
         </span>
-        <span class="price">＋${Number(o.rate) * 100}%〜</span>
+        <span class="price">＋${Math.round(Number(o.rate) * 100)}%〜</span>
       </label>
       ${rateSelect}
     `;
@@ -193,7 +224,7 @@
           return getQuantity(o.id) > 0;
         }
         return document.querySelector(
-          `input[name="option"][value="${CSS.escape(o.id)}"]`
+          `input[data-option-id="${CSS.escape(o.id)}"]`
         )?.checked;
       })
       .map(o => ({
@@ -285,7 +316,7 @@
         amount: o.amount
       })),
       ...percentages.map(p => ({
-        label: `割合加算：${p.rule.name}（${p.rate * 100}%）`,
+        label: `割合加算：${p.rule.name}（${Math.round(p.rate * 100)}%）`,
         amount: p.amount
       }))
     ];
@@ -372,7 +403,7 @@
         `オプション：${o.name}${quantityOptionIds.includes(o.id) ? ` × ${o.quantity}点` : ""}（＋${yen(o.amount)}）`
       ),
       ...percentages.map(p =>
-        `割合加算：${p.rule.name}（${p.rate * 100}%・＋${yen(p.amount)}）`
+        `割合加算：${p.rule.name}（${Math.round(p.rate * 100)}%・＋${yen(p.amount)}）`
       ),
       `リピーター割引：${
         $("repeat-level").value === "2"
@@ -463,7 +494,7 @@
   $("repeat-level").addEventListener("change", calculate);
 
   document.querySelectorAll(
-    'input[name="menu"], input[name="option"], input[name="payment-method"]'
+    'input[name="menu"], input[data-option-id], input[name^="option-group-"], input[name="payment-method"]'
   ).forEach(el => el.addEventListener("change", calculate));
 
   // 依頼内容の変更をコピー文に反映

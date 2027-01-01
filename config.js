@@ -142,6 +142,18 @@ percentageOptions: [
     }
   ],
 
+  // 支払い方法と手数料率
+  // 手数料は総額（制作費）に逆算で加算し、手数料を引かれた後の
+  // 手取りが総額通りになるようにします。
+  // 請求額 = 総額 / (1 - feeRate)（円未満は四捨五入）
+  // 例：総額10,000円・つなぐカード5.5% → 請求10,582円（手数料582円）
+  paymentMethods: [
+    { id: "tsunagu_bank", name: "つなぐ（銀行振込）", feeRate: 0.028, description: "手数料2.8%を加算" },
+    { id: "tsunagu_card", name: "つなぐ（カード・コンビニ）", feeRate: 0.055, description: "手数料5.5%を加算" },
+    { id: "azukari", name: "アズカリ", feeRate: 0.044, description: "手数料4.4%を加算" },
+    { id: "direct", name: "直接振込", feeRate: 0, description: "手数料なし" }
+  ],
+
   standardLeadDays: 30,
   notes: [
     "こちらは自動計算による概算見積もりです。",

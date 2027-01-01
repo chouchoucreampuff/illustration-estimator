@@ -116,6 +116,27 @@
     `;
   }).join("");
 
+  // 支払い方法（手数料率は config.js の paymentMethods）
+  const paymentMethods = (c.paymentMethods && c.paymentMethods.length)
+    ? c.paymentMethods
+    : [{ id: "direct", name: "直接振込", feeRate: 0, description: "手数料なし" }];
+  const defaultPaymentId =
+    (paymentMethods.find(m => Number(m.feeRate || 0) === 0) || paymentMethods[0]).id;
+  const feeRateText = rate =>
+    `${(Number(rate || 0) * 100).toFixed(2).replace(/\.?0+$/, "")}%`;
+
+  $("payment-method-list").innerHTML = paymentMethods.map(m => `
+    <label class="choice">
+      <input type="radio" name="payment-method" value="${esc(m.id)}"
+        ${m.id === defaultPaymentId ? "checked" : ""}>
+      <span class="choice-text">
+        <span class="choice-name">${esc(m.name)}</span>
+        <span class="desc">${esc(m.description || "")}</span>
+      </span>
+      <span class="price">${Number(m.feeRate || 0) > 0 ? "手数料" + feeRateText(m.feeRate) : "手数料なし"}</span>
+    </label>
+  `).join("");
+
   $("notes-list").innerHTML = (c.notes || [])
     .map(n => `<li>${esc(n)}</li>`).join("");
 
@@ -283,6 +304,36 @@
       kind: "discount"
     }));
 
+    const discountTotal = Math.min(
+      discounts.reduce((sum, d) => sum + d.amount, 0),
+      preRushTotal + rushAmount
+    );
+
+    // final = 制作費の総額（手数料を加算する前）
+    const final = error
+      ? null
+      : Math.max(0, preRushTotal + rushAmount - discountTotal);
+
+    // 支払い方法の手数料を逆算で加算する。
+    // 請求額 = 総額 / (1 - 手数料率)（円未満は四捨五入）で、
+    // 手数料を引かれた後の手取りが総額通りになる。
+    const paymentMethod = paymentMethods.find(m =>
+      m.id === document.querySelector('input[name="payment-method"]:checked')?.value
+    ) || paymentMethods.find(m => m.id === defaultPaymentId) || paymentMethods[0];
+    const feeRate = Math.min(Math.max(Number(paymentMethod?.feeRate || 0), 0), 0.99);
+    const billed = final === null
+      ? null
+      : feeRate > 0 ? Math.round(final / (1 - feeRate)) : final;
+    const feeAmount = billed === null ? null : billed - final;
+
+    if (final !== null && rows.length) {
+      rows.push({ label: "制作費（小計）", amount: final });
+      rows.push({
+        label: `支払手数料：${paymentMethod.name}（${feeRateText(feeRate)}）`,
+        amount: feeAmount
+      });
+    }
+
     $("breakdown").innerHTML = rows.map(r => `
       <div class="line ${r.kind || ""}">
         <span>${esc(r.label)}</span>
@@ -290,16 +341,7 @@
       </div>
     `).join("");
 
-    const discountTotal = Math.min(
-      discounts.reduce((sum, d) => sum + d.amount, 0),
-      preRushTotal + rushAmount
-    );
-
-    const final = error
-      ? null
-      : Math.max(0, preRushTotal + rushAmount - discountTotal);
-
-    $("total").textContent = final === null ? "日程を確認" : yen(final);
+    $("total").textContent = billed === null ? "日程を確認" : yen(billed);
 
     // ご依頼内容の取得
     const size = $("request-size").value.trim() || "指定なし";
@@ -342,7 +384,14 @@
       ...(lead !== null && !error ? [`日程：${lead}日間`] : []),
       ...(rush && !error ? [`特急料金：${rush.name}（＋${yen(rushAmount)}）`] : []),
       ...discounts.map(d => `割引：${d.rule.name}（−${yen(d.amount)}）`),
-      `お見積もり合計：${final === null ? "日程を確認してください" : yen(final)}`,
+      ...(final === null
+        ? [`お見積もり合計：日程を確認してください`]
+        : [
+            `制作費：${yen(final)}`,
+            `支払い方法：${paymentMethod.name}`,
+            `支払手数料（${paymentMethod.name}・${feeRateText(feeRate)}）：＋${yen(feeAmount)}`,
+            `お見積もり合計（請求額）：${yen(billed)}`
+          ]),
       "",
       "【ご依頼内容】",
       `サイズ：${size}`,
@@ -414,7 +463,7 @@
   $("repeat-level").addEventListener("change", calculate);
 
   document.querySelectorAll(
-    'input[name="menu"], input[name="option"]'
+    'input[name="menu"], input[name="option"], input[name="payment-method"]'
   ).forEach(el => el.addEventListener("change", calculate));
 
   // 依頼内容の変更をコピー文に反映

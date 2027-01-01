@@ -45,6 +45,9 @@
 
   // 受付状況（availability.json）
   // 空き割合とstatusだけを表示する。読み込めない場合は欄自体を出さない。
+  // freePoints は単純な月の空き点数ではなく、納期に余裕のある既存依頼を
+  // 後ろの月へずらす調整をした後の「実効空き点数」。自動更新ジョブが
+  // その調整込みで計算して入れる前提で、サイト側は必要点数との比較のみ行う。
   let availabilityMonths = null;
   let lastWorkPoints = 0;
 

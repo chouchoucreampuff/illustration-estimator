@@ -187,7 +187,7 @@
   // 支払い方法（手数料率は config.js の paymentMethods）
   const paymentMethods = (c.paymentMethods && c.paymentMethods.length)
     ? c.paymentMethods
-    : [{ id: "direct", name: "直接振込", feeRate: 0, description: "手数料なし" }];
+    : [{ id: "direct", name: "直接振込（法人向け）", feeRate: 0, description: "手数料なし" }];
   const defaultPaymentId =
     (paymentMethods.find(m => Number(m.feeRate || 0) === 0) || paymentMethods[0]).id;
   const feeRateText = rate =>

@@ -167,7 +167,7 @@ percentageOptions: [
     { id: "tsunagu_bank", name: "つなぐ（銀行振込）", feeRate: 0.028, description: "手数料2.8%を加算" },
     { id: "tsunagu_card", name: "つなぐ（カード・コンビニ）", feeRate: 0.055, description: "手数料5.5%を加算" },
     { id: "azukari", name: "アズカリ", feeRate: 0.044, description: "手数料4.4%を加算" },
-    { id: "direct", name: "直接振込", feeRate: 0, description: "手数料なし" }
+    { id: "direct", name: "直接振込（法人向け）", feeRate: 0, description: "手数料なし" }
   ],
 
   standardLeadDays: 30,

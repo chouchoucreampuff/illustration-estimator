@@ -18,6 +18,31 @@
   $("site-title").textContent = c.siteName || "ILLUSTRATION ORDER";
   $("site-subtitle").textContent = c.subtitle || "かんたんお見積もり";
 
+  // キャンペーン割引（設定は config.js の campaign）
+  // enabled が false、または期間外の場合は表示しない。
+  const campaign = c.campaign || {};
+  const campaignAmount = Math.max(0, Number(campaign.amount || 0));
+  const parseDateOnly = s => {
+    if (!s) return null;
+    const d = new Date(`${s}T00:00:00`);
+    return Number.isNaN(d.getTime()) ? null : d;
+  };
+  const campaignStart = parseDateOnly(campaign.startDate);
+  const campaignEnd = parseDateOnly(campaign.endDate);
+  const todayOnly = new Date();
+  todayOnly.setHours(0, 0, 0, 0);
+  const campaignActive = campaign.enabled !== false
+    && campaignAmount > 0
+    && (!campaignStart || todayOnly >= campaignStart)
+    && (!campaignEnd || todayOnly <= campaignEnd);
+  const campaignName = campaign.name || "キャンペーン割引";
+
+  if (campaignActive && $("campaign-banner")) {
+    $("campaign-banner").textContent = campaign.label
+      || `${campaign.endDate || ""}受付分まで ${yen(campaignAmount)}OFFキャンペーン中`;
+    $("campaign-banner").hidden = false;
+  }
+
   // 基本メニュー
   $("menu-list").innerHTML = c.menus.map((m, i) => `
     <label class="choice">
@@ -113,6 +138,18 @@
         <option value="2">2回目（${Number(repeat2?.value ?? 5)}%割引）</option>
         <option value="3">3回目以降（${Number(repeat3?.value ?? 10)}%割引）</option>
       </select>
+      ${campaignActive ? `
+      <h3>キャンペーン</h3>
+      <label class="choice">
+        <input type="checkbox" id="campaign-apply">
+        <span class="choice-text">
+          <span class="choice-name">キャンペーン適用（−${yen(campaignAmount)}）</span>
+          <span class="desc">${esc(campaign.label || "")}</span>
+          <span class="desc">${esc(campaign.description || "リピ割とは併用できません（大きい方の割引が適用されます）。")}</span>
+        </span>
+        <span class="price">−${yen(campaignAmount)}</span>
+      </label>
+      ` : ""}
       <h3>割合加算オプション</h3>
       <div id="percentage-list"></div>
     </section>
@@ -260,6 +297,9 @@
     let rush = null;
     let rushAmount = 0;
     const discounts = [];
+    let repeatDiscount = null;
+    let campaignAppliedAmount = 0;
+    let campaignSuppressedByRepeat = false;
 
     if (pay.value && due.value) {
       lead = daysBetween(pay.value, due.value);
@@ -290,10 +330,11 @@
         if (repeatId) {
           const rule = (c.discounts || []).find(d => d.id === repeatId);
           if (rule) {
-            discounts.push({
+            repeatDiscount = {
               rule,
               amount: calcRule(preRushTotal, rule)
-            });
+            };
+            discounts.push(repeatDiscount);
           }
         }
       }
@@ -304,6 +345,27 @@
         ? "日程を選ぶと、納期に応じた料金・割引を計算します。"
         : `支払い予定日から納品希望日まで：${lead}日`
     );
+
+    // キャンペーン割引は手数料逆算の前に適用する。
+    // リピ割とは併用せず、大きい方の割引だけを適用する。
+    if (campaignActive && $("campaign-apply")?.checked && !error) {
+      const rawCampaignAmount = Math.min(
+        campaignAmount,
+        preRushTotal + rushAmount
+      );
+      if (repeatDiscount && repeatDiscount.amount > rawCampaignAmount) {
+        campaignSuppressedByRepeat = true;
+      } else {
+        if (repeatDiscount) {
+          discounts.splice(discounts.indexOf(repeatDiscount), 1);
+        }
+        campaignAppliedAmount = rawCampaignAmount;
+        discounts.push({
+          rule: { id: "campaign", name: campaignName },
+          amount: campaignAppliedAmount
+        });
+      }
+    }
 
  const rows = [
   ...(menu ? [
@@ -330,10 +392,18 @@
     }
 
     discounts.forEach(d => rows.push({
-      label: `割引：${d.rule.name}`,
+      label: d.rule.id === "campaign" ? d.rule.name : `割引：${d.rule.name}`,
       amount: -d.amount,
       kind: "discount"
     }));
+
+    if (campaignSuppressedByRepeat) {
+      rows.push({
+        label: `${campaignName}（リピ割の方が大きいため未適用）`,
+        amount: 0,
+        kind: "discount"
+      });
+    }
 
     const discountTotal = Math.min(
       discounts.reduce((sum, d) => sum + d.amount, 0),
@@ -409,12 +479,17 @@
         $("repeat-level").value === "2"
           ? "2回目"
           : $("repeat-level").value === "3" ? "3回目以降" : "初回（なし）"
-      }`,
+      }${campaignAppliedAmount > 0 && repeatDiscount ? "（キャンペーン割引適用のため未適用）" : ""}`,
       `支払い予定日：${pay.value || "未指定"}`,
       `納品希望日：${due.value || "未指定"}`,
       ...(lead !== null && !error ? [`日程：${lead}日間`] : []),
       ...(rush && !error ? [`特急料金：${rush.name}（＋${yen(rushAmount)}）`] : []),
-      ...discounts.map(d => `割引：${d.rule.name}（−${yen(d.amount)}）`),
+      ...discounts.map(d => d.rule.id === "campaign"
+        ? `${d.rule.name}（−${yen(d.amount)}）`
+        : `割引：${d.rule.name}（−${yen(d.amount)}）`),
+      ...(campaignSuppressedByRepeat
+        ? [`${campaignName}：リピ割の方が大きいため未適用`]
+        : []),
       ...(final === null
         ? [`お見積もり合計：日程を確認してください`]
         : [
@@ -492,6 +567,7 @@
 
   due.addEventListener("change", calculate);
   $("repeat-level").addEventListener("change", calculate);
+  $("campaign-apply")?.addEventListener("change", calculate);
 
   document.querySelectorAll(
     'input[name="menu"], input[data-option-id], input[name^="option-group-"], input[name="payment-method"]'

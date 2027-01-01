@@ -62,15 +62,13 @@
       el.textContent = "";
       return;
     }
-    const pointsText = Number.isInteger(lastWorkPoints)
-      ? String(lastWorkPoints)
-      : lastWorkPoints.toFixed(1);
     const fit = availabilityMonths.find(
       m => Number(m.freePoints) >= lastWorkPoints
     );
+    // 点数（作業時間の換算）は表示せず、空き判定だけを出す。
     el.textContent = fit
-      ? `この内容は約${pointsText}点分の作業量です。${fit.label}納品なら空きありです♡`
-      : `この内容は約${pointsText}点分の作業量です。現在混み合っています。お気軽にご相談ください。`;
+      ? `${fit.label}納品なら空きありです♡`
+      : `現在混み合っています。お気軽にご相談ください。`;
     el.hidden = false;
   }
 

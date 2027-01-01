@@ -21,6 +21,15 @@
 <p class="intro">メニュー・オプション・日程を選ぶと、料金の目安を自動計算します。</p>
 <p id="campaign-banner" class="campaign-banner" hidden></p>
 
+<section id="availability" class="panel availability" hidden>
+  <div class="heading">
+    <span class="step">♡</span>
+    <div><h2>受付状況</h2><p>月ごとの空き具合の目安です。</p></div>
+  </div>
+  <div id="availability-list" class="availability-list"></div>
+  <p class="note">※ 空き具合は目安です。内容や日程によってはお受けできない場合があります。</p>
+</section>
+
 <section class="panel">
   <div class="heading">
     <span class="step">01</span>
@@ -65,6 +74,7 @@
   </div>
   <div id="breakdown" class="breakdown" aria-live="polite"></div>
   <div class="total"><span>お見積もり合計</span><strong id="total">¥0</strong></div>
+  <p id="estimate-availability" class="estimate-availability" hidden></p>
   <p class="note">※ 設定した料金をもとにした概算です。</p>
 </section>
 

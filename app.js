@@ -43,6 +43,83 @@
     $("campaign-banner").hidden = false;
   }
 
+  // 受付状況（availability.json）
+  // 空き割合とstatusだけを表示する。読み込めない場合は欄自体を出さない。
+  let availabilityMonths = null;
+  let lastWorkPoints = 0;
+
+  const availabilityStatus = ratio =>
+    ratio >= 0.5 ? "空きあり" : ratio >= 0.2 ? "残りわずか" : "満枠";
+
+  function renderEstimateAvailability() {
+    const el = $("estimate-availability");
+    if (!el) return;
+    if (!availabilityMonths || !(lastWorkPoints > 0)) {
+      el.hidden = true;
+      el.textContent = "";
+      return;
+    }
+    const pointsText = Number.isInteger(lastWorkPoints)
+      ? String(lastWorkPoints)
+      : lastWorkPoints.toFixed(1);
+    const fit = availabilityMonths.find(
+      m => Number(m.freePoints) >= lastWorkPoints
+    );
+    el.textContent = fit
+      ? `この内容は約${pointsText}点分の作業量です。${fit.label}納品なら空きありです♡`
+      : `この内容は約${pointsText}点分の作業量です。現在混み合っています。お気軽にご相談ください。`;
+    el.hidden = false;
+  }
+
+  fetch("availability.json", { cache: "no-cache" })
+    .then(res => {
+      if (!res.ok) throw new Error(`availability ${res.status}`);
+      return res.json();
+    })
+    .then(data => {
+      const months = Array.isArray(data?.months) ? data.months : [];
+      const valid = months
+        .filter(m => m && typeof m.month === "string")
+        .map(m => {
+          const ratio = Math.min(1, Math.max(0, Number(m.freeRatio) || 0));
+          const monthNumber = Number(m.month.slice(5, 7));
+          return {
+            month: m.month,
+            label: typeof m.label === "string" && m.label
+              ? m.label
+              : `${monthNumber}月`,
+            freeRatio: ratio,
+            freePoints: Math.max(0, Number(m.freePoints) || 0),
+            status: ["空きあり", "残りわずか", "満枠"].includes(m.status)
+              ? m.status
+              : availabilityStatus(ratio)
+          };
+        });
+      if (!valid.length || !$("availability") || !$("availability-list")) return;
+      availabilityMonths = valid;
+      $("availability-list").innerHTML = valid.map(m => {
+        const percent = Math.round(m.freeRatio * 100);
+        const statusClass = m.status === "空きあり"
+          ? "is-open"
+          : m.status === "残りわずか" ? "is-low" : "is-full";
+        return `
+        <div class="availability-row">
+          <span class="availability-month">${esc(m.label)}</span>
+          <span class="availability-bar" role="img" aria-label="${esc(m.label)} 空き${percent}% ${esc(m.status)}">
+            <span class="availability-fill ${statusClass}" style="width:${percent}%"></span>
+          </span>
+          <span class="availability-status ${statusClass}">空き${percent}%・${esc(m.status)}</span>
+        </div>`;
+      }).join("");
+      $("availability").hidden = false;
+      renderEstimateAvailability();
+    })
+    .catch(() => {
+      availabilityMonths = null;
+      if ($("availability")) $("availability").hidden = true;
+      renderEstimateAvailability();
+    });
+
   // 基本メニュー
   $("menu-list").innerHTML = c.menus.map((m, i) => `
     <label class="choice">
@@ -443,6 +520,13 @@
     `).join("");
 
     $("total").textContent = billed === null ? "日程を確認" : yen(billed);
+
+    // 作業量の点数：基本料金＋固定額オプションの小計（base）から換算する。
+    // 割合加算・割引・手数料は含めない。1点=1,750円、0.5点刻み。
+    lastWorkPoints = menu && base > 0
+      ? Math.round((base / 1750) * 2) / 2
+      : 0;
+    renderEstimateAvailability();
 
     // ご依頼内容の取得
     const size = $("request-size").value.trim() || "指定なし";

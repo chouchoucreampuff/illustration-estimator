@@ -55,7 +55,7 @@ options: [
   { id: "full_outfit", name: "服装差分：全身", price: 5000, description: "全身の服装差分" },
 
   // 装飾
-  { id: "decoration1", group: "decoration", name: "装飾少なめ", price: 0, description: "追加料金なし" },
+  { id: "decoration1", group: "decoration", name: "装飾少なめ", price: 500, description: "少なめの装飾" },
   { id: "decoration2", group: "decoration", name: "装飾普通", price: 1000, description: "通常程度の装飾" },
   { id: "decoration3", group: "decoration", name: "装飾多め", price: 2000, description: "多めの装飾" },
   { id: "decoration4", group: "decoration", name: "装飾かなり多め", price: 3000, description: "複雑な装飾" }
